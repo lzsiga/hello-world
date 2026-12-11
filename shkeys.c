@@ -73,11 +73,25 @@ int main (int argc, char **argv)
     rc= tcgetattr (0, &oldtio);
     if (rc) {
         perror ("tcgetattr (0, &oldtio)");
-	return 4;
+        return 4;
     }
+
+    {
+        int fwarn= 0;
+        #define Warn(msg) do {\
+            if (!fwarn) { fputc('\n', stderr); fwarn= 1; }\
+            fprintf (stderr, "%s\n", (msg));\
+        } while(0)
+
+        if (oldtio.c_iflag&ISTRIP) Warn ("Warning ISTRIP is on (see `stty istrip`)");
+
+        #undef Warn
+        if (fwarn) fputc('\n', stderr);
+    }
+
     memcpy (&newtio, &oldtio, sizeof (newtio));
     newtio.c_lflag &= ~(ISIG | ICANON | ECHO);
-    newtio.c_iflag &= ~(INLCR | ICRNL | IXON | IXOFF);
+    newtio.c_iflag &= ~(INLCR | ICRNL | IXON | IXOFF | ISTRIP);
     newtio.c_cflag &= ~(PARENB);
     newtio.c_cflag = (newtio.c_cflag & ~CSIZE) | CS8;
     newtio.c_cc[VMIN] = 1;
